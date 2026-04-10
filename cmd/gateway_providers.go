@@ -206,6 +206,47 @@ func registerProviders(registry *providers.Registry, cfg *config.Config, modelRe
 
 // buildMCPServerLookup creates an MCPServerLookup from an MCPServerStore.
 // Returns nil if mcpStore is nil.
+func registerCustomProviders(registry *providers.Registry, cfg *config.Config, modelReg providers.ModelRegistry) {
+	if cfg == nil || len(cfg.Models.Providers) == 0 {
+		return
+	}
+	for name, custom := range cfg.Models.Providers {
+		if name == "" {
+			continue
+		}
+		if custom.API != "openai-completions" {
+			slog.Warn("custom provider skipped: unsupported api", "name", name, "api", custom.API)
+			continue
+		}
+		defaultModel := ""
+		for _, model := range custom.Models {
+			if model.ID != "" {
+				defaultModel = model.ID
+				break
+			}
+		}
+		if custom.BaseURL == "" || custom.APIKey == "" {
+			slog.Warn("custom provider skipped: missing baseUrl or apiKey", "name", name)
+			continue
+		}
+		for _, model := range custom.Models {
+			if model.ID == "" {
+				continue
+			}
+			modelReg.Register(providers.ModelSpec{
+				ID:            model.ID,
+				Provider:      name,
+				ContextWindow: model.ContextWindow,
+				MaxTokens:     model.MaxTokens,
+			})
+		}
+		registry.Register(providers.NewOpenAIProvider(name, custom.APIKey, custom.BaseURL, defaultModel).
+			WithRegistry(modelReg).
+			WithProviderType(store.ProviderOpenAICompat))
+		slog.Info("registered custom provider", "name", name)
+	}
+}
+
 func buildMCPServerLookup(mcpStore store.MCPServerStore) providers.MCPServerLookup {
 	if mcpStore == nil {
 		return nil

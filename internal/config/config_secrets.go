@@ -64,6 +64,14 @@ func (c *Config) MaskedCopy() *Config {
 	// Mask Tailscale auth key
 	maskNonEmpty(&cp.Tailscale.AuthKey)
 
+	// Mask custom model provider API keys
+	for name, provider := range cp.Models.Providers {
+		if provider.APIKey != "" {
+			provider.APIKey = secretMask
+			cp.Models.Providers[name] = provider
+		}
+	}
+
 	return cp
 }
 
@@ -113,6 +121,12 @@ func (c *Config) StripSecrets() {
 
 	// Tailscale auth key
 	c.Tailscale.AuthKey = ""
+
+	// Custom model provider API keys
+	for name, provider := range c.Models.Providers {
+		provider.APIKey = ""
+		c.Models.Providers[name] = provider
+	}
 }
 
 // StripMaskedSecrets strips only fields that still contain the mask value "***".
@@ -168,6 +182,12 @@ func (c *Config) StripMaskedSecrets() {
 
 	// Tailscale auth key
 	stripIfMasked(&c.Tailscale.AuthKey)
+
+	// Custom model provider API keys
+	for name, provider := range c.Models.Providers {
+		stripIfMasked(&provider.APIKey)
+		c.Models.Providers[name] = provider
+	}
 }
 
 // ApplyDBSecrets overlays secrets from the config_secrets table onto the config.
@@ -187,6 +207,10 @@ func (c *Config) ApplyDBSecrets(secrets map[string]string) {
 	apply("tts.minimax.group_id", &c.Tts.MiniMax.GroupID)
 	apply("tools.web.brave.api_key", &c.Tools.Web.Brave.APIKey)
 	apply("tailscale.auth_key", &c.Tailscale.AuthKey)
+	for name, provider := range c.Models.Providers {
+		apply("models.providers."+name+".api_key", &provider.APIKey)
+		c.Models.Providers[name] = provider
+	}
 }
 
 // ExtractDBSecrets returns the config_secrets key-value pairs from the config.
@@ -207,6 +231,9 @@ func (c *Config) ExtractDBSecrets() map[string]string {
 	collect("tts.minimax.group_id", c.Tts.MiniMax.GroupID)
 	collect("tools.web.brave.api_key", c.Tools.Web.Brave.APIKey)
 	collect("tailscale.auth_key", c.Tailscale.AuthKey)
+	for name, provider := range c.Models.Providers {
+		collect("models.providers."+name+".api_key", provider.APIKey)
+	}
 
 	return secrets
 }

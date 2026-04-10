@@ -20,7 +20,7 @@ type OpenAIProvider struct {
 	client       *http.Client
 	retryConfig  RetryConfig
 	middlewares  RequestMiddleware // composed middleware chain (nil = no-op)
-	registry     ModelRegistry    // model resolution registry (nil = skip)
+	registry     ModelRegistry     // model resolution registry (nil = skip)
 }
 
 func NewOpenAIProvider(name, apiKey, apiBase, defaultModel string) *OpenAIProvider {
@@ -134,10 +134,13 @@ func (p *OpenAIProvider) resolveModel(model string) string {
 	if p.name == "openrouter" && !strings.Contains(model, "/") {
 		return p.defaultModel
 	}
-	// Trigger forward-compat resolution to cache specs for token counting.
-	// The model ID itself is unchanged — we don't rename models.
+	// Trigger registry resolution to cache specs for token counting.
+	// Prefer provider-specific catalogs for config-defined custom providers,
+	// then fall back to the shared OpenAI catalog for built-in compat providers.
 	if p.registry != nil {
-		_ = p.registry.Resolve("openai", model)
+		if p.registry.Resolve(p.name, model) == nil && p.name != "openai" {
+			_ = p.registry.Resolve("openai", model)
+		}
 	}
 	return model
 }

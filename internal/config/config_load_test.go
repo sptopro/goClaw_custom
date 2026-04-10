@@ -43,6 +43,50 @@ func TestLoad_MissingFile_UsesDefaults(t *testing.T) {
 
 // --- Load with valid JSON5 ---
 
+func TestLoad_ModelsProviders_JSON5(t *testing.T) {
+	dir := t.TempDir()
+	cfgPath := filepath.Join(dir, "config.json5")
+
+	content := `{
+		"models": {
+			"providers": {
+				"sberGLM5": {
+					"baseUrl": "https://example.test/v1",
+					"api": "openai-completions",
+					"apiKey": "secret",
+					"models": [
+						{
+							"id": "glm-5",
+							"name": "GLM-5",
+							"contextWindow": 128000,
+							"maxTokens": 8192
+						}
+					]
+				}
+			}
+		}
+	}`
+	os.WriteFile(cfgPath, []byte(content), 0644)
+
+	cfg, err := Load(cfgPath)
+	if err != nil {
+		t.Fatalf("load error: %v", err)
+	}
+	p, ok := cfg.Models.Providers["sberGLM5"]
+	if !ok {
+		t.Fatal("custom provider not parsed")
+	}
+	if p.BaseURL != "https://example.test/v1" || p.API != "openai-completions" || p.APIKey != "secret" {
+		t.Fatalf("unexpected provider config: %+v", p)
+	}
+	if len(p.Models) != 1 {
+		t.Fatalf("models len = %d, want 1", len(p.Models))
+	}
+	if p.Models[0].ID != "glm-5" || p.Models[0].ContextWindow != 128000 || p.Models[0].MaxTokens != 8192 {
+		t.Fatalf("unexpected model config: %+v", p.Models[0])
+	}
+}
+
 func TestLoad_ValidJSON5(t *testing.T) {
 	dir := t.TempDir()
 	cfgPath := filepath.Join(dir, "config.json5")
