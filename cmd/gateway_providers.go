@@ -375,6 +375,17 @@ func registerProvidersFromDB(registry *providers.Registry, provStore store.Provi
 				slog.Info("provider api_base inherited from config", "name", p.Name, "api_base", base)
 			}
 		}
+		customSettings := store.ParseCustomProviderSettings(p.Settings)
+		customDefaultModel := ""
+		if customSettings != nil && customSettings.API == "openai-completions" {
+			customDefaultModel = customSettings.DefaultModel()
+			for _, m := range customSettings.Models {
+				if m.ID == "" {
+					continue
+				}
+				modelReg.Register(providers.ModelSpec{ID: m.ID, Provider: p.Name, ContextWindow: m.ContextWindow, MaxTokens: m.MaxTokens})
+			}
+		}
 		switch p.ProviderType {
 		case store.ProviderChatGPTOAuth:
 			ts := oauth.NewDBTokenSource(provStore, secretStore, p.Name).WithTenantID(p.TenantID)
@@ -447,7 +458,8 @@ func registerProvidersFromDB(registry *providers.Registry, provStore store.Provi
 			prov.WithProviderType(p.ProviderType)
 			registry.RegisterForTenant(p.TenantID, prov)
 		default:
-			prov := providers.NewOpenAIProvider(p.Name, p.APIKey, p.APIBase, "")
+			defaultModel := customDefaultModel
+			prov := providers.NewOpenAIProvider(p.Name, p.APIKey, p.APIBase, defaultModel)
 			prov.WithProviderType(p.ProviderType)
 			if p.ProviderType == store.ProviderMiniMax {
 				prov.WithChatPath("/text/chatcompletion_v2")

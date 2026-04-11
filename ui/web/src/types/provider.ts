@@ -26,6 +26,11 @@ export interface ProviderInput {
   settings?: Record<string, unknown>;
 }
 
+export interface CustomProviderConfig {
+  api: string;
+  models: string[];
+}
+
 export interface ModelInfo {
   id: string;
   name?: string;
@@ -54,18 +59,7 @@ export interface EmbeddingSettings {
   dimensions?: number; // truncate output to N dims (e.g. 1536); 0/undefined = model default
 }
 
-export interface NormalizedChatGPTOAuthProviderRouting {
-  strategy: EffectiveChatGPTOAuthRoutingStrategy;
-  extraProviderNames: string[];
-}
-
-/** Extract embedding settings from provider.settings */
-export function getEmbeddingSettings(settings?: Record<string, unknown>): EmbeddingSettings | null {
-  if (!settings?.embedding) return null;
-  return settings.embedding as EmbeddingSettings;
-}
-
-function normalizeProviderNames(names: unknown): string[] {
+export function normalizeProviderNames(names: unknown): string[] {
   if (!Array.isArray(names)) return [];
   return Array.from(
     new Set(
@@ -75,6 +69,51 @@ function normalizeProviderNames(names: unknown): string[] {
         .filter(Boolean),
     ),
   );
+}
+
+export function getCustomProviderConfig(
+  settings?: Record<string, unknown>,
+): CustomProviderConfig | null {
+  const raw = settings?.custom_provider;
+  if (!raw || typeof raw !== "object") return null;
+  const custom = raw as Record<string, unknown>;
+  const api = typeof custom.api === "string" ? custom.api.trim() : "";
+  const models = normalizeProviderNames(custom.models);
+  if (!api && models.length === 0) return null;
+  return {
+    api: api || "openai-completions",
+    models,
+  };
+}
+
+export function buildProviderSettingsWithCustomProvider(
+  settings: Record<string, unknown> | undefined,
+  config: CustomProviderConfig | null,
+): Record<string, unknown> {
+  const next: Record<string, unknown> = { ...(settings ?? {}) };
+  delete next.custom_provider;
+  if (!config) return next;
+
+  const api = typeof config.api === "string" ? config.api.trim() : "";
+  const models = normalizeProviderNames(config.models);
+  if (!api && models.length === 0) return next;
+
+  next.custom_provider = {
+    api: api || "openai-completions",
+    models,
+  };
+  return next;
+}
+
+export interface NormalizedChatGPTOAuthProviderRouting {
+  strategy: EffectiveChatGPTOAuthRoutingStrategy;
+  extraProviderNames: string[];
+}
+
+/** Extract embedding settings from provider.settings */
+export function getEmbeddingSettings(settings?: Record<string, unknown>): EmbeddingSettings | null {
+  if (!settings?.embedding) return null;
+  return settings.embedding as EmbeddingSettings;
 }
 
 export function normalizeChatGPTOAuthStrategy(

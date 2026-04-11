@@ -33,8 +33,9 @@ type ProvidersHandler struct {
 	cliMu           sync.Mutex                       // serializes Claude CLI provider create to prevent duplicates
 	msgBus          *bus.MessageBus
 	sysConfigStore  store.SystemConfigStore
-	tracingStore    store.TracingStore   // optional: for provider-scoped pool activity
-	agents          store.AgentCRUDStore // optional: for provider pool activity agent lookup
+	tracingStore    store.TracingStore      // optional: for provider-scoped pool activity
+	agents          store.AgentCRUDStore    // optional: for provider pool activity agent lookup
+	modelReg        providers.ModelRegistry // optional: register DB custom-provider models for immediate runtime use
 }
 
 // NewProvidersHandler creates a handler for provider management endpoints.
@@ -73,6 +74,11 @@ func (h *ProvidersHandler) SetTracingStore(ts store.TracingStore) {
 // SetAgentStore sets the agent store for provider pool activity agent lookup.
 func (h *ProvidersHandler) SetAgentStore(as store.AgentCRUDStore) {
 	h.agents = as
+}
+
+// SetModelRegistry sets the model registry for immediate custom-model registration.
+func (h *ProvidersHandler) SetModelRegistry(mr providers.ModelRegistry) {
+	h.modelReg = mr
 }
 
 // resolveAPIBase returns the provider's api_base, falling back to config/env if empty.
@@ -187,6 +193,19 @@ func (h *ProvidersHandler) registerInMemory(p *store.LLMProviderData) {
 		return
 	}
 	apiBase := h.resolveAPIBase(p)
+	customSettings := store.ParseCustomProviderSettings(p.Settings)
+	customDefaultModel := ""
+	if customSettings != nil && customSettings.API == "openai-completions" {
+		customDefaultModel = customSettings.DefaultModel()
+		if h.modelReg != nil {
+			for _, m := range customSettings.Models {
+				if m.ID == "" {
+					continue
+				}
+				h.modelReg.Register(providers.ModelSpec{ID: m.ID, Provider: p.Name, ContextWindow: m.ContextWindow, MaxTokens: m.MaxTokens})
+			}
+		}
+	}
 	switch p.ProviderType {
 	case store.ProviderChatGPTOAuth:
 		ts := oauth.NewDBTokenSource(h.store, h.secretStore, p.Name).WithTenantID(p.TenantID)
@@ -213,7 +232,7 @@ func (h *ProvidersHandler) registerInMemory(p *store.LLMProviderData) {
 		}
 		h.providerReg.RegisterForTenant(p.TenantID, providers.NewOpenAIProvider(p.Name, p.APIKey, base, store.NovitaDefaultModel))
 	default:
-		prov := providers.NewOpenAIProvider(p.Name, p.APIKey, apiBase, "")
+		prov := providers.NewOpenAIProvider(p.Name, p.APIKey, apiBase, customDefaultModel)
 		if p.ProviderType == store.ProviderMiniMax {
 			prov.WithChatPath("/text/chatcompletion_v2")
 		}
@@ -347,6 +366,10 @@ func (h *ProvidersHandler) handleCreateProvider(w http.ResponseWriter, r *http.R
 		return
 	}
 	if err := validateProviderEmbeddingSettings(&p); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": i18n.T(locale, i18n.MsgInvalidRequest, err.Error())})
+		return
+	}
+	if err := validateCustomProviderSettings(&p); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": i18n.T(locale, i18n.MsgInvalidRequest, err.Error())})
 		return
 	}
@@ -497,6 +520,10 @@ func (h *ProvidersHandler) handleUpdateProvider(w http.ResponseWriter, r *http.R
 		return
 	}
 	if err := validateProviderEmbeddingSettings(&candidate); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": i18n.T(locale, i18n.MsgInvalidRequest, err.Error())})
+		return
+	}
+	if err := validateCustomProviderSettings(&candidate); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": i18n.T(locale, i18n.MsgInvalidRequest, err.Error())})
 		return
 	}

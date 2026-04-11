@@ -5,11 +5,11 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { ChatGPTOAuthQuotaStrip } from "@/pages/agents/agent-detail/chatgpt-oauth-quota-strip";
 import type { EffectiveChatGPTOAuthRoutingStrategy } from "@/types/agent";
-import { getProviderReasoningDefaults } from "@/types/provider";
+import { getCustomProviderConfig, getProviderReasoningDefaults } from "@/types/provider";
 import type { ChatGPTOAuthProviderQuota } from "./hooks/use-chatgpt-oauth-provider-quotas";
 import type { ChatGPTOAuthAvailability } from "./hooks/use-chatgpt-oauth-provider-statuses";
 import type { ProviderData } from "./hooks/use-providers";
-import { PROVIDER_TYPE_BADGE, ProviderApiKeyBadge } from "./provider-utils";
+import { getProviderTypeBadge, ProviderApiKeyBadge } from "./provider-utils";
 
 interface ProviderOAuthPoolSummary {
   availability: ChatGPTOAuthAvailability;
@@ -48,15 +48,17 @@ export function ProviderListRow({
   const { t: tc } = useTranslation("common");
   const { t } = useTranslation("providers");
   const displayName = provider.display_name || provider.name;
-  const typeBadge = PROVIDER_TYPE_BADGE[provider.provider_type] ?? {
-    label: provider.provider_type,
-    variant: "outline" as const,
-  };
+  const typeBadge = getProviderTypeBadge(provider);
+  const customProvider = getCustomProviderConfig(provider.settings);
   const subtitle = provider.provider_type === "chatgpt_oauth"
     ? t("card.oauthAlias", { name: provider.name })
-    : provider.display_name
-      ? provider.name
-      : null;
+    : customProvider
+      ? [provider.display_name ? provider.name : null, customProvider.api, customProvider.models.length > 0 ? t("card.customModels", { count: customProvider.models.length }) : null]
+          .filter(Boolean)
+          .join(" · ") || null
+      : provider.display_name
+        ? provider.name
+        : null;
   const showAvailabilityWarning = oauthPool && oauthPool.availability !== "ready";
   const hasPoolRole = oauthPool?.role === "owner" || oauthPool?.role === "member";
   const showMemberConnector = oauthPool?.role === "member" && oauthPool.connectorPosition && oauthPool.connectorPosition !== "none";

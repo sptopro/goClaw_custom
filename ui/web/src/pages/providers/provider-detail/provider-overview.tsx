@@ -12,7 +12,6 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { PROVIDER_TYPES } from "@/constants/providers";
 import { toast } from "@/stores/use-toast-store";
 import { useProviders } from "../hooks/use-providers";
 import { useProviderModels } from "../hooks/use-provider-models";
@@ -25,6 +24,7 @@ import {
   buildProviderSettingsWithChatGPTOAuthRouting,
   buildProviderSettingsWithReasoningDefaults,
   getChatGPTOAuthProviderRouting,
+  getCustomProviderConfig,
   getEmbeddingSettings,
   getProviderReasoningDefaults,
   deriveLegacyThinkingLevel,
@@ -46,6 +46,7 @@ import {
   providerFormSignature,
   reasoningSignature,
 } from "./provider-overview-helpers";
+import { getProviderTypeBadge } from "../provider-utils";
 
 interface ProviderOverviewProps {
   provider: ProviderData;
@@ -59,8 +60,8 @@ export function ProviderOverview({ provider, onUpdate }: ProviderOverviewProps) 
   const { models: providerModels, reasoningDefaults: providerReasoningDefaults } = useProviderModels(provider.id);
   const { statuses } = useChatGPTOAuthProviderStatuses(providers);
 
-  const typeInfo = PROVIDER_TYPES.find((pt) => pt.value === provider.provider_type);
-  const typeLabel = typeInfo?.label ?? provider.provider_type;
+  const typeLabel = getProviderTypeBadge(provider).label;
+  const customProvider = getCustomProviderConfig(provider.settings);
   const showApiKey = !NO_API_KEY_TYPES.has(provider.provider_type);
   const showEmbedding = !NO_EMBEDDING_TYPES.has(provider.provider_type);
   const isOAuth = provider.provider_type === "chatgpt_oauth";
@@ -272,6 +273,22 @@ export function ProviderOverview({ provider, onUpdate }: ProviderOverviewProps) 
 
       {isPoolOwner ? (
         <ProviderPoolActivitySection provider={provider} providerCounts={poolActivity.provider_counts} recentRequests={poolActivity.recent_requests} topAgents={poolActivity.top_agents} statsSampleSize={poolActivity.stats_sample_size} fetching={poolActivityFetching} onRefresh={() => void refreshPoolActivity()} providerByName={providerByName} statusByName={statusByName} quotaByName={quotaByName} />
+      ) : null}
+
+      {customProvider ? (
+        <section className="space-y-3 rounded-lg border p-3 sm:p-4 overflow-hidden">
+          <h3 className="text-sm font-medium">{t("detail.customProviderSection")}</h3>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label>{t("form.customApi")}</Label>
+              <code className="block rounded-md border bg-muted px-3 py-2 text-sm text-muted-foreground">{customProvider.api}</code>
+            </div>
+            <div className="space-y-2">
+              <Label>{t("form.customModels")}</Label>
+              <code className="block rounded-md border bg-muted px-3 py-2 text-sm text-muted-foreground">{customProvider.models.length > 0 ? customProvider.models.join(", ") : t("detail.customModelsEmpty")}</code>
+            </div>
+          </div>
+        </section>
       ) : null}
 
       {showApiKey ? (

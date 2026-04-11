@@ -24,7 +24,7 @@ import {
 } from "@/components/ui/select";
 import type { ProviderData, ProviderInput } from "./hooks/use-providers";
 import { slugify } from "@/lib/slug";
-import { DEFAULT_CODEX_OAUTH_ALIAS, PROVIDER_TYPES, suggestUniqueProviderAlias } from "@/constants/providers";
+import { CUSTOM_OPENAI_PROVIDER_TYPE, DEFAULT_CODEX_OAUTH_ALIAS, PROVIDER_TYPES, suggestUniqueProviderAlias } from "@/constants/providers";
 import { OAuthSection } from "./provider-oauth-section";
 import { CLISection } from "./provider-cli-section";
 import { ACPSection } from "./provider-acp-section";
@@ -53,6 +53,8 @@ export function ProviderFormDialog({ open, onOpenChange, onSubmit, existingProvi
       apiBase: "",
       apiKey: "",
       enabled: true,
+      customProviderApi: "openai-completions",
+      customProviderModels: "",
       acpBinary: "",
       acpArgs: "",
       acpIdleTTL: "",
@@ -70,6 +72,7 @@ export function ProviderFormDialog({ open, onOpenChange, onSubmit, existingProvi
   const isOAuth = providerType === "chatgpt_oauth";
   const isCLI = providerType === "claude_cli";
   const isACP = providerType === "acp";
+  const isCustomProvider = providerType === CUSTOM_OPENAI_PROVIDER_TYPE;
 
   // Reset form when dialog opens
   useEffect(() => {
@@ -81,6 +84,8 @@ export function ProviderFormDialog({ open, onOpenChange, onSubmit, existingProvi
         apiBase: "",
         apiKey: "",
         enabled: true,
+        customProviderApi: "openai-completions",
+        customProviderModels: "",
         acpBinary: "",
         acpArgs: "",
         acpIdleTTL: "",
@@ -94,7 +99,7 @@ export function ProviderFormDialog({ open, onOpenChange, onSubmit, existingProvi
     const payload: ProviderInput = {
       name: data.name,
       display_name: data.displayName || undefined,
-      provider_type: data.providerType,
+      provider_type: isCustomProvider ? "openai_compat" : data.providerType,
       api_base: data.apiBase || undefined,
       enabled: data.enabled,
     };
@@ -109,6 +114,20 @@ export function ProviderFormDialog({ open, onOpenChange, onSubmit, existingProvi
       if (Object.keys(settings).length > 0) payload.settings = settings;
     }
 
+    if (isCustomProvider) {
+      const models = Array.from(new Set((data.customProviderModels || "")
+        .split(/[\n,]/)
+        .map((value) => value.trim())
+        .filter(Boolean)));
+      payload.settings = {
+        ...(payload.settings || {}),
+        custom_provider: {
+          api: data.customProviderApi?.trim() || "openai-completions",
+          models,
+        },
+      };
+    }
+
     if (data.apiKey && data.apiKey !== "***") {
       payload.api_key = data.apiKey;
     }
@@ -121,6 +140,9 @@ export function ProviderFormDialog({ open, onOpenChange, onSubmit, existingProvi
     setValue("providerType", v, { shouldValidate: true });
     const preset = PROVIDER_TYPES.find((pt) => pt.value === v);
     setValue("apiBase", preset?.apiBase || "");
+    if (v === CUSTOM_OPENAI_PROVIDER_TYPE) {
+      setValue("customProviderApi", "openai-completions", { shouldValidate: true });
+    }
     if (v === "chatgpt_oauth") {
       if (!name || providerType !== "chatgpt_oauth") {
         setValue("name", suggestUniqueProviderAlias(existingProviders));

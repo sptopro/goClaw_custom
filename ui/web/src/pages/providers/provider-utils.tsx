@@ -1,8 +1,8 @@
 import { AlertTriangle, CircleSlash2, Key, Link2, ShieldCheck } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { PROVIDER_TYPES } from "@/constants/providers";
+import { CUSTOM_OPENAI_PROVIDER_TYPE, PROVIDER_TYPES } from "@/constants/providers";
 import type { EffectiveChatGPTOAuthRoutingStrategy } from "@/types/agent";
-import { getChatGPTOAuthProviderRouting } from "@/types/provider";
+import { getChatGPTOAuthProviderRouting, getCustomProviderConfig } from "@/types/provider";
 import type { ChatGPTOAuthAvailability } from "./hooks/use-chatgpt-oauth-provider-statuses";
 import type { ProviderData } from "./hooks/use-providers";
 
@@ -22,6 +22,23 @@ export const PROVIDER_TYPE_BADGE: Record<string, { label: string; variant: Badge
     { label: pt.label.replace(/ \(.*\)$/, ""), variant: SPECIAL_VARIANTS[pt.value] ?? "secondary" },
   ]),
 );
+
+export function isCustomProvider(provider: ProviderData): boolean {
+  return provider.provider_type === "openai_compat" && getCustomProviderConfig(provider.settings) !== null;
+}
+
+export function getProviderTypeBadge(provider: ProviderData): { label: string; variant: BadgeVariant } {
+  if (isCustomProvider(provider)) {
+    return PROVIDER_TYPE_BADGE[CUSTOM_OPENAI_PROVIDER_TYPE] ?? {
+      label: "Custom Provider",
+      variant: "secondary",
+    };
+  }
+  return PROVIDER_TYPE_BADGE[provider.provider_type] ?? {
+    label: provider.provider_type,
+    variant: "outline",
+  };
+}
 
 export interface ChatGPTOAuthPoolOwnership {
   membersByOwner: Map<string, string[]>;

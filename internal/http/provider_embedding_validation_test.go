@@ -46,3 +46,24 @@ func TestValidateProviderEmbeddingSettings(t *testing.T) {
 		})
 	}
 }
+
+func TestValidateCustomProviderSettings(t *testing.T) {
+	tests := []struct {
+		name    string
+		p       *store.LLMProviderData
+		wantErr bool
+	}{
+		{"no custom settings", &store.LLMProviderData{}, false},
+		{"valid custom settings", &store.LLMProviderData{Settings: json.RawMessage(`{"api":"openai-completions","models":[{"id":"glm-5","contextWindow":128000,"maxTokens":8192}]}`)}, false},
+		{"unsupported api", &store.LLMProviderData{Settings: json.RawMessage(`{"api":"responses"}`)}, true},
+		{"missing model id", &store.LLMProviderData{Settings: json.RawMessage(`{"api":"openai-completions","models":[{}]}`)}, true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := validateCustomProviderSettings(tt.p)
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("validateCustomProviderSettings() error = %v, wantErr %v", err, tt.wantErr)
+			}
+		})
+	}
+}

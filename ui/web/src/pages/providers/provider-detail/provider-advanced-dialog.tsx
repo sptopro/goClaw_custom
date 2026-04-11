@@ -21,7 +21,13 @@ import { ConfigGroupHeader } from "@/components/shared/config-group-header";
 import { PROVIDER_TYPES } from "@/constants/providers";
 import { CLISection } from "../provider-cli-section";
 import { OAuthSection } from "../provider-oauth-section";
-import type { ProviderData, ProviderInput } from "@/types/provider";
+import {
+  buildProviderSettingsWithCustomProvider,
+  getCustomProviderConfig,
+  type ProviderData,
+  type ProviderInput,
+} from "@/types/provider";
+import { getProviderTypeBadge, isCustomProvider } from "../provider-utils";
 
 interface ProviderAdvancedDialogProps {
   open: boolean;
@@ -32,8 +38,11 @@ interface ProviderAdvancedDialogProps {
 
 function deriveState(provider: ProviderData) {
   const s = provider.settings as Record<string, unknown> | undefined;
+  const custom = getCustomProviderConfig(provider.settings);
   return {
     apiBase: provider.api_base || "",
+    customApi: custom?.api || "openai-completions",
+    customModels: custom?.models.join(", ") || "",
     acpBinary: provider.provider_type === "acp" ? (provider.api_base || "") : "",
     acpArgs: Array.isArray(s?.args) ? (s.args as string[]).join(" ") : "",
     acpIdleTTL: (s?.idle_ttl as string) || "",
@@ -53,12 +62,16 @@ export function ProviderAdvancedDialog({
   const isACP = provider.provider_type === "acp";
   const isCLI = provider.provider_type === "claude_cli";
   const isOAuth = provider.provider_type === "chatgpt_oauth";
+  const custom = isCustomProvider(provider);
   const isStandard = !isACP && !isCLI && !isOAuth;
 
   const typeInfo = PROVIDER_TYPES.find((pt) => pt.value === provider.provider_type);
+  const typeBadge = getProviderTypeBadge(provider);
 
   const init = deriveState(provider);
   const [apiBase, setApiBase] = useState(init.apiBase);
+  const [customApi, setCustomApi] = useState(init.customApi);
+  const [customModels, setCustomModels] = useState(init.customModels);
   const [acpBinary, setAcpBinary] = useState(init.acpBinary);
   const [acpArgs, setAcpArgs] = useState(init.acpArgs);
   const [acpIdleTTL, setAcpIdleTTL] = useState(init.acpIdleTTL);
@@ -70,6 +83,8 @@ export function ProviderAdvancedDialog({
     if (!open) return;
     const s = deriveState(provider);
     setApiBase(s.apiBase);
+    setCustomApi(s.customApi);
+    setCustomModels(s.customModels);
     setAcpBinary(s.acpBinary);
     setAcpArgs(s.acpArgs);
     setAcpIdleTTL(s.acpIdleTTL);
@@ -98,6 +113,15 @@ export function ProviderAdvancedDialog({
         if (Object.keys(settings).length > 0) data.settings = settings;
       } else if (isStandard) {
         data.api_base = apiBase.trim() || undefined;
+        if (custom) {
+          data.settings = buildProviderSettingsWithCustomProvider(
+            provider.settings,
+            {
+              api: customApi.trim() || "openai-completions",
+              models: customModels.split(/[\n,]/).map((value) => value.trim()).filter(Boolean),
+            },
+          );
+        }
       }
 
       await onUpdate(provider.id, data);
@@ -132,6 +156,7 @@ export function ProviderAdvancedDialog({
               disabled
               className="text-base md:text-sm font-mono"
             />
+            <p className="text-xs text-muted-foreground">{typeBadge.label}</p>
             <p className="text-xs text-muted-foreground">
               {isOAuth ? t("detail.oauthAliasReadonly") : t("detail.nameReadonly")}
             </p>
@@ -154,6 +179,31 @@ export function ProviderAdvancedDialog({
                   className="text-base md:text-sm"
                 />
               </div>
+              {custom && (
+                <>
+                  <div className="space-y-2">
+                    <Label htmlFor="customApi">{t("form.customApi")}</Label>
+                    <Input
+                      id="customApi"
+                      value={customApi}
+                      onChange={(e) => setCustomApi(e.target.value)}
+                      placeholder="openai-completions"
+                      className="text-base md:text-sm"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="customModels">{t("form.customModels")}</Label>
+                    <Input
+                      id="customModels"
+                      value={customModels}
+                      onChange={(e) => setCustomModels(e.target.value)}
+                      placeholder="gpt-4o, gpt-5.4"
+                      className="text-base md:text-sm"
+                    />
+                    <p className="text-xs text-muted-foreground">{t("form.customModelsHint")}</p>
+                  </div>
+                </>
+              )}
             </>
           )}
 

@@ -25,3 +25,26 @@ func validateProviderEmbeddingSettings(p *store.LLMProviderData) error {
 	}
 	return nil
 }
+
+// Custom provider settings live inside provider.settings JSONB for arbitrary OpenAI-compatible providers.
+func validateCustomProviderSettings(p *store.LLMProviderData) error {
+	cs := store.ParseCustomProviderSettings(p.Settings)
+	if cs == nil {
+		return nil
+	}
+	if cs.API != "openai-completions" {
+		return fmt.Errorf("settings.api must be openai-completions")
+	}
+	for i, m := range cs.Models {
+		if m.ID == "" {
+			return fmt.Errorf("settings.models[%d].id is required", i)
+		}
+		if m.ContextWindow < 0 {
+			return fmt.Errorf("settings.models[%d].contextWindow must be positive or omitted", i)
+		}
+		if m.MaxTokens < 0 {
+			return fmt.Errorf("settings.models[%d].maxTokens must be positive or omitted", i)
+		}
+	}
+	return nil
+}

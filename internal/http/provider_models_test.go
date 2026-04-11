@@ -116,6 +116,55 @@ func TestProvidersHandlerListProviderModelsChatGPTOAuthIncludesReasoningMetadata
 	}
 }
 
+func TestProvidersHandlerListProviderModelsCustomSettingsReturnsStoredModels(t *testing.T) {
+	token := setupProvidersAdminToken(t)
+	providerStore := newMockProviderStore()
+	provider := &store.LLMProviderData{
+		BaseModel:    store.BaseModel{ID: uuid.New()},
+		Name:         "sber-glm5",
+		ProviderType: store.ProviderOpenAICompat,
+		APIBase:      "https://example.test/v1",
+		APIKey:       "token",
+		Enabled:      true,
+		Settings: json.RawMessage(`{
+			"api": "openai-completions",
+			"models": [
+				{"id": "glm-5", "name": "GLM-5"},
+				{"id": "glm-5-air"}
+			]
+		}`),
+	}
+	if err := providerStore.CreateProvider(t.Context(), provider); err != nil {
+		t.Fatalf("CreateProvider() error = %v", err)
+	}
+
+	handler := NewProvidersHandler(providerStore, newMockSecretsStore(), nil, "")
+	mux := http.NewServeMux()
+	handler.RegisterRoutes(mux)
+
+	req := httptest.NewRequest(http.MethodGet, "/v1/providers/"+provider.ID.String()+"/models", nil)
+	req.Header.Set("Authorization", "Bearer "+token)
+	w := httptest.NewRecorder()
+	mux.ServeHTTP(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("status code = %d, want %d, body=%s", w.Code, http.StatusOK, w.Body.String())
+	}
+	var result ProviderModelsResponse
+	if err := json.NewDecoder(w.Body).Decode(&result); err != nil {
+		t.Fatalf("Decode() error = %v", err)
+	}
+	if len(result.Models) != 2 {
+		t.Fatalf("models len = %d, want 2", len(result.Models))
+	}
+	if result.Models[0].ID != "glm-5" || result.Models[0].Name != "GLM-5" {
+		t.Fatalf("first model = %+v", result.Models[0])
+	}
+	if result.Models[1].ID != "glm-5-air" || result.Models[1].Name != "glm-5-air" {
+		t.Fatalf("second model = %+v", result.Models[1])
+	}
+}
+
 func TestProvidersHandlerListProviderModelsOpenAICompatAnnotatesKnownModels(t *testing.T) {
 	token := setupProvidersAdminToken(t)
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

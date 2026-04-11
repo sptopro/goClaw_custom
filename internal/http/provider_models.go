@@ -15,8 +15,8 @@ import (
 
 // ModelInfo is a normalized model entry returned by the list-models endpoint.
 type ModelInfo struct {
-	ID        string                        `json:"id"`
-	Name      string                        `json:"name,omitempty"`
+	ID        string                         `json:"id"`
+	Name      string                         `json:"name,omitempty"`
 	Reasoning *providers.ReasoningCapability `json:"reasoning,omitempty"`
 }
 
@@ -48,6 +48,22 @@ func (h *ProvidersHandler) handleListProviderModels(w http.ResponseWriter, r *ht
 			Models:            models,
 			ReasoningDefaults: reasoningDefaultsForModels(p.Settings, models),
 		})
+	}
+
+	if custom := store.ParseCustomProviderSettings(p.Settings); custom != nil && custom.API == "openai-completions" && len(custom.Models) > 0 {
+		models := make([]ModelInfo, 0, len(custom.Models))
+		for _, m := range custom.Models {
+			if m.ID == "" {
+				continue
+			}
+			name := m.Name
+			if name == "" {
+				name = m.ID
+			}
+			models = append(models, ModelInfo{ID: m.ID, Name: name})
+		}
+		respond(withReasoningCapabilities(models))
+		return
 	}
 
 	// Claude CLI doesn't need an API key — return hardcoded models

@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { PROVIDER_TYPES } from "@/constants/providers";
+import { CUSTOM_OPENAI_PROVIDER_TYPE, PROVIDER_TYPES } from "@/constants/providers";
 import type { ProviderCreateFormData } from "@/schemas/provider.schema";
 
 interface ProviderStandardFormFieldsProps {
@@ -25,6 +25,7 @@ export function ProviderStandardFormFields({
   control,
 }: ProviderStandardFormFieldsProps) {
   const { t } = useTranslation("providers");
+  const isCustomProvider = providerType === CUSTOM_OPENAI_PROVIDER_TYPE;
 
   return (
     <>
@@ -52,6 +53,32 @@ export function ProviderStandardFormFields({
           className="text-base md:text-sm"
         />
       </div>
+
+      {isCustomProvider && (
+        <>
+          <div className="space-y-2">
+            <Label htmlFor="customProviderApi">{t("form.customApi")}</Label>
+            <Input
+              id="customProviderApi"
+              {...register("customProviderApi")}
+              placeholder="openai-completions"
+              className="text-base md:text-sm"
+            />
+            <p className="text-xs text-muted-foreground">{t("form.customApiHint")}</p>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="customProviderModels">{t("form.customModels")}</Label>
+            <Input
+              id="customProviderModels"
+              {...register("customProviderModels")}
+              placeholder="gpt-4o, gpt-5.4"
+              className="text-base md:text-sm"
+            />
+            <p className="text-xs text-muted-foreground">{t("form.customModelsHint")}</p>
+          </div>
+        </>
+      )}
 
       <div className="flex items-center justify-between">
         <Label htmlFor="enabled">{t("form.enabled")}</Label>

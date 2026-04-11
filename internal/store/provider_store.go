@@ -28,9 +28,9 @@ const (
 	ProviderYesScale        = "yescale"
 	ProviderZai             = "zai"
 	ProviderZaiCoding       = "zai_coding"
-	ProviderOllama          = "ollama"       // local or self-hosted Ollama (no API key)
-	ProviderOllamaCloud     = "ollama_cloud" // Ollama Cloud (Bearer token required)
-	ProviderACP             = "acp"          // ACP (Agent Client Protocol) agent subprocess
+	ProviderOllama          = "ollama"          // local or self-hosted Ollama (no API key)
+	ProviderOllamaCloud     = "ollama_cloud"    // Ollama Cloud (Bearer token required)
+	ProviderACP             = "acp"             // ACP (Agent Client Protocol) agent subprocess
 	ProviderNovita          = "novita"          // Novita AI (OpenAI-compatible endpoint)
 	ProviderBytePlus        = "byteplus"        // BytePlus ModelArk (Seed 2.0 models)
 	ProviderBytePlusCoding  = "byteplus_coding" // BytePlus ModelArk Coding Plan
@@ -111,6 +111,21 @@ type ChatGPTOAuthProviderSettings struct {
 	CodexPool *ChatGPTOAuthRoutingConfig `json:"codex_pool,omitempty" db:"-"`
 }
 
+// CustomProviderModelSettings describes a model entry stored in provider settings JSON.
+type CustomProviderModelSettings struct {
+	ID            string `json:"id" db:"-"`
+	Name          string `json:"name,omitempty" db:"-"`
+	ContextWindow int    `json:"contextWindow,omitempty" db:"-"`
+	MaxTokens     int    `json:"maxTokens,omitempty" db:"-"`
+}
+
+// CustomProviderSettings stores arbitrary provider config for DB-backed custom providers.
+// MVP-plus currently supports only api=openai-completions.
+type CustomProviderSettings struct {
+	API    string                        `json:"api,omitempty" db:"-"`
+	Models []CustomProviderModelSettings `json:"models,omitempty" db:"-"`
+}
+
 // ParseEmbeddingSettings extracts embedding config from a provider's settings JSONB.
 // Returns nil if not configured.
 func ParseEmbeddingSettings(settings json.RawMessage) *EmbeddingSettings {
@@ -145,6 +160,48 @@ func ParseChatGPTOAuthProviderSettings(settings json.RawMessage) *ChatGPTOAuthPr
 
 // ParseProviderReasoningConfig extracts provider-owned reasoning defaults from settings JSONB.
 // Returns nil when no non-default provider reasoning is configured.
+// ParseCustomProviderSettings extracts arbitrary provider config from settings JSONB.
+func ParseCustomProviderSettings(settings json.RawMessage) *CustomProviderSettings {
+	if len(settings) == 0 {
+		return nil
+	}
+	var s CustomProviderSettings
+	if json.Unmarshal(settings, &s) != nil {
+		return nil
+	}
+	if s.API == "" && len(s.Models) == 0 {
+		return nil
+	}
+	return &s
+}
+
+// DefaultModel returns the first configured non-empty model ID.
+func (s *CustomProviderSettings) DefaultModel() string {
+	if s == nil {
+		return ""
+	}
+	for _, m := range s.Models {
+		if m.ID != "" {
+			return m.ID
+		}
+	}
+	return ""
+}
+
+// ModelInfos converts settings models into HTTP response shape.
+func (s *CustomProviderSettings) ModelInfos() []string {
+	if s == nil {
+		return nil
+	}
+	ids := make([]string, 0, len(s.Models))
+	for _, m := range s.Models {
+		if m.ID != "" {
+			ids = append(ids, m.ID)
+		}
+	}
+	return ids
+}
+
 func ParseProviderReasoningConfig(settings json.RawMessage) *ProviderReasoningConfig {
 	if len(settings) == 0 {
 		return nil
