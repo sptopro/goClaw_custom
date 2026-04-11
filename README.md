@@ -58,6 +58,12 @@ Single binary. Production-tested. Agents that orchestrate for you.
 [🇩🇰 Dansk](_readmes/README.da.md) ·
 [🇳🇴 Norsk](_readmes/README.nb.md)
 
+> **Fork note (`sptopro/goClaw_custom`)**
+> 
+> This fork adds **config-defined custom model providers** via `models.providers.<name>`.
+> 
+> See [FORK_NOTES.md](./FORK_NOTES.md) for the fork-specific patch notes, config format, and current MVP limitations.
+
 ## Core Features
 
 - **8-Stage Agent Pipeline** — context → history → prompt → think → act → observe → memory → summarize. Pluggable stages, always-on execution
