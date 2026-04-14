@@ -5,6 +5,7 @@ package webui
 import (
 	"embed"
 	"io/fs"
+	"net/http"
 )
 
 //go:embed all:dist
@@ -21,3 +22,6 @@ func Assets() fs.FS {
 
 // HasAssets returns true when built with the embedui tag.
 func HasAssets() bool { return true }
+
+// MissingAssetsHandler is unused in embedui builds, but exists to keep a stable API surface.
+func MissingAssetsHandler() http.Handler { return nil }

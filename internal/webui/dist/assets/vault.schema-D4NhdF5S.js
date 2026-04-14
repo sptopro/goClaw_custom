@@ -1,0 +1,1 @@
+import{a as e,s as t}from"./schemas-BDjCbAzy.js";var n=e({title:t().min(1,`Required`),path:t().min(1,`Required`),docType:t().min(1),scope:t().min(1)}),r=e({toDocId:t().min(1,`Required`),linkType:t().min(1,`Required`),context:t().max(500).optional()});export{r as n,n as t};

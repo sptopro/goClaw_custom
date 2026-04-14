@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css" crossorigin="anonymous" />
+    <title>GoClaw Dashboard</title>
+    <style>
+      #app-loader{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:#fff}
+      .loader-content{display:flex;flex-direction:column;align-items:center}
+      .loader-logo{width:4rem;height:4rem;animation:pulse 1.5s ease-in-out infinite}
+      .loader-shimmer{width:10rem;height:3px;margin-top:1rem;overflow:hidden;border-radius:9999px;background:#e4e4e7}
+      .shimmer-bar{height:100%;width:33%;border-radius:9999px;background:linear-gradient(90deg,transparent,#a1a1aa,transparent);animation:shimmer 1.2s linear infinite}
+      @keyframes pulse{0%,100%{opacity:.5;transform:scale(.92)}50%{opacity:1;transform:scale(1)}}
+      @keyframes shimmer{from{transform:translateX(-10rem)}to{transform:translateX(10rem)}}
+      .fade-out{opacity:0;transition:opacity 300ms ease}
+      @media(prefers-reduced-motion:reduce){.loader-logo{animation:none;opacity:1}.shimmer-bar{animation:none}}
+      @media(prefers-color-scheme:dark){
+        #app-loader{background:#09090b}
+        .loader-shimmer{background:#27272a}
+        .shimmer-bar{background:linear-gradient(90deg,transparent,#52525b,transparent)}
+      }
+    </style>
+    <script type="module" crossorigin src="/assets/index-Cl8juRKn.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/chunk-Bj-mKKzh.js">
+    <link rel="modulepreload" crossorigin href="/assets/preload-helper-DWTEM3RW.js">
+    <link rel="modulepreload" crossorigin href="/assets/jsx-runtime-Bs4MhNha.js">
+    <link rel="modulepreload" crossorigin href="/assets/dist-BvH4fZGR.js">
+    <link rel="modulepreload" crossorigin href="/assets/dist-C_hrL9ZB.js">
+    <link rel="modulepreload" crossorigin href="/assets/dist-PKLK3Zj5.js">
+    <link rel="modulepreload" crossorigin href="/assets/dist-D79LwRe_.js">
+    <link rel="modulepreload" crossorigin href="/assets/dist-fnCCxhDU.js">
+    <link rel="modulepreload" crossorigin href="/assets/dist-BNNI5fcL.js">
+    <link rel="modulepreload" crossorigin href="/assets/es2015-DvuX_JPP.js">
+    <link rel="modulepreload" crossorigin href="/assets/dist-DsOJLMwl.js">
+    <link rel="modulepreload" crossorigin href="/assets/createLucideIcon-C_9DN8eV.js">
+    <link rel="modulepreload" crossorigin href="/assets/check-DhzNazv2.js">
+    <link rel="modulepreload" crossorigin href="/assets/chevron-down-DQ9ZvJYq.js">
+    <link rel="modulepreload" crossorigin href="/assets/chevron-up-BFpTlFCq.js">
+    <link rel="modulepreload" crossorigin href="/assets/select-BMjzVKf4.js">
+    <link rel="modulepreload" crossorigin href="/assets/dist-CcxzoAA1.js">
+    <link rel="modulepreload" crossorigin href="/assets/x-BRpA4TZV.js">
+    <link rel="modulepreload" crossorigin href="/assets/button-BuIiGfaA.js">
+    <link rel="modulepreload" crossorigin href="/assets/dialog-C0oAWkPq.js">
+    <link rel="modulepreload" crossorigin href="/assets/label-k8XelDhF.js">
+    <link rel="modulepreload" crossorigin href="/assets/QueryClientProvider-BYs-aw08.js">
+    <link rel="modulepreload" crossorigin href="/assets/useQuery-Bm11cff8.js">
+    <link rel="modulepreload" crossorigin href="/assets/key-DzuoxaZB.js">
+    <link rel="modulepreload" crossorigin href="/assets/link-2-B83781c6.js">
+    <link rel="modulepreload" crossorigin href="/assets/shield-check-CeMdUgJr.js">
+    <link rel="modulepreload" crossorigin href="/assets/triangle-alert-XH3RuVyl.js">
+    <link rel="modulepreload" crossorigin href="/assets/slug-CwGJqDuk.js">
+    <link rel="modulepreload" crossorigin href="/assets/providers-C_Ma2WAH.js">
+    <link rel="modulepreload" crossorigin href="/assets/provider-BTLadT-Z.js">
+    <link rel="modulepreload" crossorigin href="/assets/provider-utils-4fgTeXA7.js">
+    <link rel="modulepreload" crossorigin href="/assets/info-CTMcykB0.js">
+    <link rel="modulepreload" crossorigin href="/assets/refresh-cw-BS15NuTT.js">
+    <link rel="modulepreload" crossorigin href="/assets/middleware-DUfKlGZ_.js">
+    <link rel="modulepreload" crossorigin href="/assets/react-BWvLeE7Q.js">
+    <link rel="modulepreload" crossorigin href="/assets/i18next-Cs1DCa_x.js">
+    <link rel="modulepreload" crossorigin href="/assets/i18n-Bn-TftR5.js">
+    <link rel="modulepreload" crossorigin href="/assets/error-utils--zXU3TJu.js">
+    <link rel="modulepreload" crossorigin href="/assets/protocol-BQI-whew.js">
+    <link rel="modulepreload" crossorigin href="/assets/tooltip-B42pzKYo.js">
+    <link rel="modulepreload" crossorigin href="/assets/info-label-DzN_sfNw.js">
+    <link rel="modulepreload" crossorigin href="/assets/combobox-CYbopILM.js">
+    <link rel="modulepreload" crossorigin href="/assets/input-DMo7n8NH.js">
+    <link rel="modulepreload" crossorigin href="/assets/use-ws-lDhP2Vo1.js">
+    <link rel="modulepreload" crossorigin href="/assets/constants-CZTS-3Tk.js">
+    <link rel="modulepreload" crossorigin href="/assets/query-keys-Bi-yvrXc.js">
+    <link rel="modulepreload" crossorigin href="/assets/use-auth-store-Dw3o8kAg.js">
+    <link rel="modulepreload" crossorigin href="/assets/use-toast-store-CFLr-RSK.js">
+    <link rel="modulepreload" crossorigin href="/assets/use-agents-BXIamBo3.js">
+    <link rel="modulepreload" crossorigin href="/assets/use-chatgpt-oauth-provider-statuses-AmHqXl3i.js">
+    <link rel="modulepreload" crossorigin href="/assets/use-provider-models-CecKUI5a.js">
+    <link rel="modulepreload" crossorigin href="/assets/use-provider-verify-12Kl2GCr.js">
+    <link rel="modulepreload" crossorigin href="/assets/use-providers-O_2TWu7r.js">
+    <link rel="stylesheet" crossorigin href="/assets/index-AEJh8AtF.css">
+  </head>
+  <body>
+    <div id="app-loader">
+      <div class="loader-content">
+        <img src="/goclaw-icon.svg" alt="GoClaw" class="loader-logo" />
+        <div class="loader-shimmer"><div class="shimmer-bar"></div></div>
+      </div>
+    </div>
+    <div id="root"></div>
+  </body>
+</html>
