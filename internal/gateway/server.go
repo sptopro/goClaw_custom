@@ -201,6 +201,9 @@ func (s *Server) BuildMux() *http.ServeMux {
 	if h := webui.Handler(); h != nil {
 		mux.Handle("/", h)
 		slog.Info("serving embedded web UI")
+	} else {
+		mux.Handle("/", webui.MissingAssetsHandler())
+		slog.Warn("web UI assets are not embedded in this binary; serving diagnostic page instead", "hint", "build with 'make build-full'")
 	}
 
 	s.mux = mux

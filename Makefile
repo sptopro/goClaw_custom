@@ -8,6 +8,9 @@ BINARY   = goclaw
 build:
 	CGO_ENABLED=0 go build -ldflags="$(LDFLAGS)" -o $(BINARY) .
 
+# Build release binary with embedded web UI assets.
+release-build: build-full
+
 # Build with embedded web UI (recommended for production)
 build-full: check-web
 	rm -rf internal/webui/dist && mkdir -p internal/webui/dist
